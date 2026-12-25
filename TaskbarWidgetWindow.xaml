@@ -1,0 +1,52 @@
+<Window x:Class="MawaqitAlexandria.TaskbarWidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="مؤقت الصلاة"
+        Height="42"
+        SizeToContent="Width"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        FlowDirection="LeftToRight"
+        FontFamily="Segoe UI, Tahoma"
+        MouseLeftButtonDown="Widget_MouseLeftButtonDown"
+        MouseDoubleClick="Widget_MouseDoubleClick"
+        ToolTip="اسحب لتحريك المؤقت • دبل كليك لفتح البرنامج">
+
+    <Border Background="#F01E1E1E"
+            BorderBrush="#2EFFFFFF"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="9,2">
+        <Grid VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="WidgetAfterLabelText" Text="بعد"
+                           FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1"
+                           HorizontalAlignment="Center" LineHeight="13"/>
+                <TextBlock x:Name="WidgetCountdownText" Text="00:00:00"
+                           FontSize="11.5" FontWeight="SemiBold" Foreground="#FBBF24"
+                           HorizontalAlignment="Center" LineHeight="14"/>
+            </StackPanel>
+
+            <Rectangle Grid.Column="1" Width="1" Height="24" Fill="#33FFFFFF" HorizontalAlignment="Center"/>
+
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="WidgetPrayerNameText" Text="الفجر"
+                           FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF"
+                           HorizontalAlignment="Center" LineHeight="13"/>
+                <TextBlock x:Name="WidgetPrayerTimeText" Text="5:23 ص"
+                           FontSize="11.5" Foreground="#A7F3D0"
+                           HorizontalAlignment="Center" LineHeight="14"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

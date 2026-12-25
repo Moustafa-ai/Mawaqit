@@ -389,6 +389,56 @@ public partial class MainWindow : Window
         ShowNotification("تجربة التنبيه - مواقيت الصلاة", "هذا شكل الإشعار الذي سيظهر قبل الصلاة بـ 5 دقائق وعند الأذان.");
     }
 
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var http = new System.Net.Http.HttpClient();
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("MawaqitAlexandria/1.0");
+            string json = await http.GetStringAsync("https://api.github.com/repos/Moustafa-ai/Mawaqit/releases/latest");
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+
+            string tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
+            string htmlUrl = doc.RootElement.GetProperty("html_url").GetString()
+                ?? "https://github.com/Moustafa-ai/Mawaqit/releases/latest";
+
+            string latestStr = tag.TrimStart('v', 'V');
+            var currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+            if (Version.TryParse(latestStr, out var latestVer) && latestVer > currentVer)
+            {
+                var result = System.Windows.MessageBox.Show(
+                    $"يوجد إصدار جديد: {tag}\nالإصدار الحالي: v{currentVer.Major}.{currentVer.Minor}.{currentVer.Build}\n\nهل تريد فتح صفحة التحميل الآن؟",
+                    "تحديث متوفر",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (result == MessageBoxResult.Yes)
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = htmlUrl,
+                        UseShellExecute = true
+                    });
+                }
+            }
+            else
+            {
+                System.Windows.MessageBox.Show(
+                    $"أنت تستخدم أحدث إصدار بالفعل (v{currentVer.Major}.{currentVer.Minor}.{currentVer.Build}).",
+                    "تحديث البرنامج",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                $"تعذر التحقق من التحديثات الآن.\n{ex.Message}",
+                "خطأ في الاتصال",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
     private void HideToTray_Click(object sender, RoutedEventArgs e)
     {
         Hide();

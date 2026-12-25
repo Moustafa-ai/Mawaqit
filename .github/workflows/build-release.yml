@@ -42,19 +42,11 @@ jobs:
             -p:Version=${{ steps.version.outputs.version }} `
             -o publish_out
 
-      - name: Create ZIP package
-        shell: pwsh
-        run: |
-          $zipName = "MawaqitAlexandria-${{ steps.version.outputs.tag }}-win-x64.zip"
-          Compress-Archive -Path "publish_out/*" -DestinationPath $zipName -Force
-          echo "zip=$zipName" >> $env:GITHUB_OUTPUT
-        id: package
-
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MawaqitAlexandria-${{ steps.version.outputs.tag }}
-          path: ${{ steps.package.outputs.zip }}
+          path: publish_out/MawaqitAlexandria.exe
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -63,6 +55,6 @@ jobs:
           name: "Mawaqit Alexandria ${{ steps.version.outputs.tag }}"
           body: |
             إصدار تلقائي رقم **${{ steps.version.outputs.tag }}** لبرنامج **مواقيت الصلاة - الإسكندرية (هيئة المساحة المصرية)**.
-            فك الضغط وشغّل `MawaqitAlexandria.exe` مباشرة على أي جهاز ويندوز (لا يحتاج تثبيت .NET).
-          files: ${{ steps.package.outputs.zip }}
+            حمّل `MawaqitAlexandria.exe` وشغّله مباشرة على أي جهاز ويندوز (لا يحتاج تثبيت .NET ولا فك ضغط).
+          files: publish_out/MawaqitAlexandria.exe
           generate_release_notes: true

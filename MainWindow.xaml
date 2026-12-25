@@ -267,12 +267,16 @@
         <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="تجربة إشعار الويندوز" Style="{StaticResource ModernButton}"
+            <Button Grid.Column="0" Content="تجربة إشعار" Style="{StaticResource ModernButton}"
                     Click="TestNotification_Click"/>
-            <Button Grid.Column="2" Content="إخفاء بجانب الساعة (شريط المهام)" Style="{StaticResource ModernButton}"
+            <Button Grid.Column="2" Content="تحديث البرنامج" Style="{StaticResource PrimaryButton}"
+                    Click="CheckUpdates_Click"/>
+            <Button Grid.Column="4" Content="إخفاء بجانب الساعة" Style="{StaticResource ModernButton}"
                     Click="HideToTray_Click"/>
         </Grid>
     </Grid>

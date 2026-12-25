@@ -391,6 +391,13 @@ public partial class MainWindow : Window
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
+        var btn = sender as System.Windows.Controls.Button;
+        if (btn is not null)
+        {
+            btn.IsEnabled = false;
+            btn.Content = "جاري الفحص...";
+        }
+
         try
         {
             using var http = new System.Net.Http.HttpClient();
@@ -399,43 +406,106 @@ public partial class MainWindow : Window
             using var doc = System.Text.Json.JsonDocument.Parse(json);
 
             string tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-            string htmlUrl = doc.RootElement.GetProperty("html_url").GetString()
-                ?? "https://github.com/Moustafa-ai/Mawaqit/releases/latest";
-
             string latestStr = tag.TrimStart('v', 'V');
             var currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
-            if (Version.TryParse(latestStr, out var latestVer) && latestVer > currentVer)
-            {
-                var result = System.Windows.MessageBox.Show(
-                    $"يوجد إصدار جديد: {tag}\nالإصدار الحالي: v{currentVer.Major}.{currentVer.Minor}.{currentVer.Build}\n\nهل تريد فتح صفحة التحميل الآن؟",
-                    "تحديث متوفر",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Information);
-                if (result == MessageBoxResult.Yes)
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = htmlUrl,
-                        UseShellExecute = true
-                    });
-                }
-            }
-            else
+
+            if (!Version.TryParse(latestStr, out var latestVer) || latestVer <= currentVer)
             {
                 System.Windows.MessageBox.Show(
                     $"أنت تستخدم أحدث إصدار بالفعل (v{currentVer.Major}.{currentVer.Minor}.{currentVer.Build}).",
                     "تحديث البرنامج",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
+                return;
+            }
+
+            // Find MawaqitAlexandria.exe direct download URL
+            string? downloadUrl = null;
+            if (doc.RootElement.TryGetProperty("assets", out var assets))
+            {
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    string name = asset.GetProperty("name").GetString() ?? "";
+                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        downloadUrl = asset.GetProperty("browser_download_url").GetString();
+                        break;
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                System.Windows.MessageBox.Show("لم يتم العثور على ملف التحديث (.exe) في آخر إصدار.", "تحديث البرنامج");
+                return;
+            }
+
+            if (btn is not null) btn.Content = "جاري التحميل...";
+
+            string currentExe = Environment.ProcessPath ?? string.Empty;
+            string tempExe = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MawaqitAlexandria_update.exe");
+
+            byte[] bytes = await http.GetByteArrayAsync(downloadUrl);
+            await File.WriteAllBytesAsync(tempExe, bytes);
+
+            if (!string.IsNullOrWhiteSpace(currentExe) && currentExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !currentExe.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                // Replace the running .exe right after exit and restart automatically
+                string batPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mawaqit_update.bat");
+                string bat = $"""
+                    @echo off
+                    timeout /t 1 /nobreak >nul
+                    move /y "{tempExe}" "{currentExe}" >nul
+                    start "" "{currentExe}"
+                    del "%~f0"
+                    """;
+                await File.WriteAllTextAsync(batPath, bat);
+
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = batPath,
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+
+                _isRealExit = true;
+                _flyout.Close();
+                _widget.Close();
+                _desktopWidget.Close();
+                _notifyIcon.Visible = false;
+                _notifyIcon.Dispose();
+                System.Windows.Application.Current.Shutdown();
+            }
+            else
+            {
+                // If running via `dotnet run`, save to Downloads and launch it directly
+                string downloadsPath = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    "Downloads",
+                    "MawaqitAlexandria.exe");
+                File.Copy(tempExe, downloadsPath, overwrite: true);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = downloadsPath,
+                    UseShellExecute = true
+                });
             }
         }
         catch (Exception ex)
         {
             System.Windows.MessageBox.Show(
-                $"تعذر التحقق من التحديثات الآن.\n{ex.Message}",
+                $"تعذر التحديث التلقائي الآن.\n{ex.Message}",
                 "خطأ في الاتصال",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+        }
+        finally
+        {
+            if (btn is not null)
+            {
+                btn.IsEnabled = true;
+                btn.Content = "تحديث البرنامج";
+            }
         }
     }
 
